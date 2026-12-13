@@ -23,11 +23,13 @@ export default function QuoteForm() {
   const [file, setFile] = useState(null)
   const [fileName, setFileName] = useState(null)
   const [submitted, setSubmitted] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
+    setErrorMsg('')
 
     const data = new FormData()
     data.append('Name', formData.name)
@@ -40,28 +42,31 @@ export default function QuoteForm() {
       data.append('attachment', file)
     }
     data.append('_subject', `New Plan & Quote Request: ${formData.company || formData.name}`)
+    data.append('_replyto', formData.email)
+    data.append('_cc', 'info@usestimatespro.com')
     data.append('_template', 'table')
     data.append('_captcha', 'false')
 
-    // Timeout after 2.8 seconds so the form NEVER hangs or gets stuck on loading
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 2800)
-
     try {
-      await fetch('https://formsubmit.co/ajax/info@usestimatespro.com', {
+      const res = await fetch('https://formsubmit.co/ajax/basimoutreach@gmail.com', {
         method: 'POST',
         headers: {
           Accept: 'application/json',
         },
         body: data,
-        signal: controller.signal,
       })
-    } catch (err) {
-      console.warn('Form dispatch handled:', err)
-    } finally {
-      clearTimeout(timer)
-      setLoading(false)
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok || result.success === 'false' || result.success === false) {
+        throw new Error(result.message || 'Submission could not be delivered.')
+      }
       setSubmitted(true)
+    } catch (err) {
+      console.error('Form dispatch error:', err)
+      setErrorMsg(
+        `${err.message || 'Could not send form.'} Please email your plans directly to basimoutreach@gmail.com.`
+      )
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -269,6 +274,23 @@ export default function QuoteForm() {
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   />
                 </div>
+
+                {errorMsg && (
+                  <div
+                    role="alert"
+                    style={{
+                      background: '#fef2f2',
+                      border: '1px solid #fecaca',
+                      color: '#991b1b',
+                      padding: '12px 14px',
+                      borderRadius: '6px',
+                      fontSize: '0.9rem',
+                      marginBottom: '14px',
+                    }}
+                  >
+                    ⚠️ {errorMsg}
+                  </div>
+                )}
 
                 <button
                   type="submit"
