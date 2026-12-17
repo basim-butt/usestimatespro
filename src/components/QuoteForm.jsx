@@ -11,6 +11,8 @@ const usStates = [
   'Wisconsin', 'Wyoming'
 ]
 
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 // 4MB client-side limit for serverless upload
+
 export default function QuoteForm() {
   const [formData, setFormData] = useState({
     name: '',
@@ -31,50 +33,75 @@ export default function QuoteForm() {
     setLoading(true)
     setErrorMsg('')
 
+    if (file && file.size > MAX_UPLOAD_BYTES) {
+      setLoading(false)
+      setErrorMsg(
+        'Selected file exceeds the 4MB direct upload limit. Please upload your plans to Google Drive or Dropbox and paste the link in the notes field below.'
+      )
+      return
+    }
+
     const data = new FormData()
-    data.append('Name', formData.name)
-    data.append('Company', formData.company || 'Not Specified')
-    data.append('Work Email', formData.email)
-    data.append('Project State', formData.state)
-    data.append('Trade Scope', formData.scope)
-    data.append('Notes or Plan Link', formData.notes || 'None')
+    data.append('name', formData.name)
+    data.append('company', formData.company || 'Not Specified')
+    data.append('email', formData.email)
+    data.append('state', formData.state)
+    data.append('scope', formData.scope)
+    data.append('notes', formData.notes || 'None')
     if (file) {
       data.append('attachment', file)
     }
-    data.append('_subject', `New Plan & Quote Request: ${formData.company || formData.name}`)
-    data.append('_replyto', formData.email)
-    data.append('_cc', 'info@usestimatespro.com')
-    data.append('_template', 'table')
-    data.append('_captcha', 'false')
+
+    const apiUrl =
+      typeof window !== 'undefined' && window.location.protocol === 'file:'
+        ? 'https://www.usestimatespro.com/api/quote'
+        : '/api/quote'
+
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 30000)
 
     try {
-      const res = await fetch('https://formsubmit.co/ajax/basimoutreach@gmail.com', {
+      const res = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
         },
         body: data,
+        signal: controller.signal,
       })
       const result = await res.json().catch(() => ({}))
-      if (!res.ok || result.success === 'false' || result.success === false) {
+      if (!res.ok || result.success !== true) {
         throw new Error(result.message || 'Submission could not be delivered.')
       }
       setSubmitted(true)
     } catch (err) {
       console.error('Form dispatch error:', err)
       setErrorMsg(
-        `${err.message || 'Could not send form.'} Please email your plans directly to basimoutreach@gmail.com.`
+        err.name === 'AbortError'
+          ? 'The request timed out after 30 seconds. Please email your plans directly to basimoutreach@gmail.com.'
+          : `${err.message || 'Could not send form.'} Please email your plans directly to basimoutreach@gmail.com.`
       )
     } finally {
+      clearTimeout(timer)
       setLoading(false)
     }
   }
 
   const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0])
-      setFileName(e.target.files[0].name)
+    const selected = e.target.files && e.target.files[0]
+    if (!selected) return
+    if (selected.size > MAX_UPLOAD_BYTES) {
+      setFile(null)
+      setFileName(null)
+      e.target.value = ''
+      setErrorMsg(
+        `"${selected.name}" is larger than 4MB. For large plan sets, please upload to Google Drive or Dropbox and paste the share link in the notes field.`
+      )
+      return
     }
+    setErrorMsg('')
+    setFile(selected)
+    setFileName(selected.name)
   }
 
   return (
@@ -254,7 +281,7 @@ export default function QuoteForm() {
                       ) : (
                         <span>
                           <strong>Click to select drawings</strong> or drag files here<br />
-                          <small style={{ color: '#64748b' }}>PDF, ZIP, DWG up to 100MB (or paste link below)</small>
+                          <small style={{ color: '#64748b' }}>PDF, ZIP, DWG up to 4MB (for larger files, paste a Google Drive / Dropbox link below)</small>
                         </span>
                       )}
                     </div>
