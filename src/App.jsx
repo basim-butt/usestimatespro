@@ -15,6 +15,7 @@ const HowItWorksPage = lazy(() => import('./pages/HowItWorksPage'))
 const WhyUsPage = lazy(() => import('./pages/WhyUsPage'))
 const TakeoffCalculatorPage = lazy(() => import('./pages/TakeoffCalculatorPage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
+const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 
@@ -61,6 +62,7 @@ export default function App() {
               <Route path="/takeoff-calculator" element={<TakeoffCalculatorPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/quote" element={<ContactPage />} />
+              <Route path="/thank-you" element={<ThankYouPage />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms" element={<TermsPage />} />
 

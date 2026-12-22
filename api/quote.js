@@ -139,10 +139,11 @@ function normalizeFields(raw) {
 
   return {
     name: pick('name', 'fullName', 'Name', 'full_name'),
+    phone: pick('phone', 'phoneNumber', 'Phone', 'Phone Number', 'number', 'tel'),
     company: pick('company', 'Company', 'companyName'),
     email: pick('email', 'Work Email', 'workEmail'),
     region: pick('state', 'region', 'location', 'Project State', 'projectState'),
-    scope: pick('scope', 'Trade Scope', 'tradeScope') || 'All Trades (Full CSI Package)',
+    scope: pick('scope', 'Trade Scope', 'tradeScope'),
     notes: pick('notes', 'Notes or Plan Link', 'projectNotes'),
   };
 }
@@ -188,7 +189,6 @@ export default async function handler(req, res) {
     const missing = [];
     if (!data.name) missing.push('name');
     if (!data.email) missing.push('email');
-    if (!data.region) missing.push('state/region');
 
     if (missing.length > 0) {
       return res.status(400).json({
@@ -221,17 +221,20 @@ export default async function handler(req, res) {
 
     const rows = [
       ['Full Name', data.name],
-      ['Company', data.company || 'Not Specified'],
-      ['Work Email', data.email],
-      ['Project State / Region', data.region],
-      ['Trade / Scope', data.scope],
-      ['Notes / Plan Link', data.notes || 'None'],
-      [
-        'Attachment',
-        parsed.file
-          ? `${parsed.file.filename} (${(parsed.file.content.length / 1024).toFixed(1)} KB)`
-          : 'None',
-      ],
+      ['Email', data.email],
+      ['Phone Number', data.phone || 'Not Provided'],
+      ...(data.company ? [['Company', data.company]] : []),
+      ...(data.region ? [['Project State / Region', data.region]] : []),
+      ...(data.scope ? [['Trade / Scope', data.scope]] : []),
+      ...(data.notes ? [['Notes / Plan Link', data.notes]] : []),
+      ...(parsed.file
+        ? [
+            [
+              'Attachment',
+              `${parsed.file.filename} (${(parsed.file.content.length / 1024).toFixed(1)} KB)`,
+            ],
+          ]
+        : []),
     ];
 
     const htmlRows = rows
@@ -256,15 +259,15 @@ export default async function handler(req, res) {
             </tbody>
           </table>
           <p style="margin-top:16px;font-size:12px;color:#64748b;">
-            Sent via usestimatespro.com quote intake. Reply directly to this email to respond to ${escapeHtml(data.name)}.
+            Sent via usestimatespro.com quote request. Reply directly to reach ${escapeHtml(data.name)}${data.phone ? ` or call ${escapeHtml(data.phone)}` : ''}.
           </p>
         </div>
       </div>
     `;
 
     const text = [
-      'New Plan & Quote Request — US Estimates Pro',
-      '==========================================',
+      'New Quote Request — US Estimates Pro',
+      '======================================',
       ...rows.map(([label, val]) => `${label}: ${val}`),
     ].join('\n');
 
@@ -272,7 +275,7 @@ export default async function handler(req, res) {
       from: `"US Estimates Pro" <${smtpUser}>`,
       to: toEmail,
       replyTo: data.email,
-      subject: `New Plan & Quote Request: ${data.company || data.name}`,
+      subject: `New Quote Request: ${data.name}`,
       text,
       html,
     };

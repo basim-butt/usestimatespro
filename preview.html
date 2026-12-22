@@ -451,67 +451,34 @@
           <p class="form-header-subtitle">Fill out your project specifications below. Zero obligation.</p>
 
           <form id="quote-preview-form" onsubmit="event.preventDefault(); submitQuotePreview(this);">
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label">Full Name *</label>
-                <input name="name" type="text" class="form-control" placeholder="e.g. John Miller" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Company Name</label>
-                <input name="company" type="text" class="form-control" placeholder="e.g. Miller Builders LLC" />
-              </div>
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input name="name" type="text" class="form-control" placeholder="e.g. John Miller" required />
             </div>
 
             <div class="form-group">
-              <label class="form-label">Work Email *</label>
+              <label class="form-label">Email *</label>
               <input name="email" type="email" class="form-control" placeholder="john@company.com" required />
             </div>
 
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label class="form-label">Project State *</label>
-                <select name="state" class="form-control" required>
-                  <option value="">Select Project State</option>
-                  <option>New York</option><option>California</option><option>Texas</option><option>Florida</option><option>Illinois</option>
-                  <option>Ohio</option><option>Pennsylvania</option><option>Georgia</option><option>New Jersey</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Trade / Scope Needed *</label>
-                <select name="scope" class="form-control">
-                  <option>All Trades (Full CSI Package)</option>
-                  <option>Div 03 — Concrete & Rebar</option>
-                  <option>Div 04 — Masonry & Stone</option>
-                  <option>Div 05 — Structural Steel</option>
-                  <option>Div 06 — Framing & Timber</option>
-                  <option>Div 09 — Drywall & Finishes</option>
-                  <option>Div 21–28 — Full MEP Package</option>
-                </select>
-              </div>
-            </div>
-
             <div class="form-group">
-              <label class="form-label">Upload Blueprints or Drawings (PDF, ZIP, DWG)</label>
-              <div class="file-drop-area">
-                <input name="attachment" type="file" onchange="handlePreviewFileChange(this);" />
-                <div class="file-drop-icon">📁</div>
-                <div class="file-drop-text" id="fileName">
-                  <strong>Click to select drawings</strong> or drag files here<br />
-                  <small style="color:#64748b">PDF, ZIP, DWG up to 4MB (for larger files, paste a Google Drive / Dropbox link below)</small>
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <input name="notes" type="text" class="form-control" placeholder="Optional: Paste plan link (Dropbox, Google Drive, Procore) or notes..." />
+              <label class="form-label">Phone Number (Optional)</label>
+              <input name="phone" type="tel" class="form-control" placeholder="e.g. (555) 234-5678 (optional)" />
             </div>
 
             <div id="preview-form-error" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 14px;border-radius:6px;font-size:0.9rem;margin-bottom:14px;"></div>
 
             <button type="submit" class="btn btn-red" style="width:100%;padding:14px;font-size:1rem;">
-              Submit Plans For Free Quote →
+              Get Free Quote →
             </button>
           </form>
+          <div id="preview-form-success" style="display:none;text-align:center;padding:28px 12px;">
+            <div style="font-size:3rem;margin-bottom:14px;">✅</div>
+            <h3 style="color:#0b1a30;margin-bottom:10px;">Thank You!</h3>
+            <p style="color:#475569;font-size:1rem;line-height:1.6;">
+              Your details have been received. <strong>You will be contacted by our team</strong> shortly.
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -636,37 +603,14 @@
       document.getElementById('dynamicWord').innerText = words[idx];
     }, 2400);
 
-    const MAX_PREVIEW_UPLOAD_BYTES = 4 * 1024 * 1024;
-
-    function handlePreviewFileChange(input) {
-      const errorBox = document.getElementById('preview-form-error');
-      const label = document.getElementById('fileName');
-      const file = input.files && input.files[0];
-      if (!file) return;
-      if (file.size > MAX_PREVIEW_UPLOAD_BYTES) {
-        input.value = '';
-        errorBox.innerText = '"' + file.name + '" exceeds the 4MB upload limit. Please paste a Google Drive or Dropbox link in the notes field.';
-        errorBox.style.display = 'block';
-        return;
-      }
-      errorBox.style.display = 'none';
-      label.innerText = 'Selected: ' + file.name;
-    }
-
     async function submitQuotePreview(form) {
       const btn = form.querySelector('button[type="submit"]');
       const errorBox = document.getElementById('preview-form-error');
+      const successBox = document.getElementById('preview-form-success');
       const originalText = btn.innerText;
       errorBox.style.display = 'none';
 
-      const fileInput = form.querySelector('input[type="file"]');
-      if (fileInput && fileInput.files && fileInput.files[0] && fileInput.files[0].size > MAX_PREVIEW_UPLOAD_BYTES) {
-        errorBox.innerText = 'Selected file exceeds the 4MB upload limit. Please paste a Google Drive or Dropbox link in the notes field.';
-        errorBox.style.display = 'block';
-        return;
-      }
-
-      btn.innerText = 'Submitting Plans…';
+      btn.innerText = 'Submitting Request…';
       btn.disabled = true;
 
       const apiUrl = window.location.protocol === 'file:'
@@ -689,13 +633,13 @@
           throw new Error(result.message || 'Submission could not be delivered.');
         }
 
-        alert('Plans received successfully! Our senior estimating team has started reviewing your drawings and will email your proposal promptly.');
+        form.style.display = 'none';
+        successBox.style.display = 'block';
         form.reset();
-        document.getElementById('fileName').innerHTML = '<strong>Click to select drawings</strong> or drag files here<br /><small style="color:#64748b">PDF, ZIP, DWG up to 4MB (for larger files, paste a Google Drive / Dropbox link below)</small>';
       } catch (e) {
         errorBox.innerText = (e.name === 'AbortError'
           ? 'The request timed out after 30 seconds.'
-          : (e.message || 'Could not send form.')) + ' Please email your plans directly to basimoutreach@gmail.com.';
+          : (e.message || 'Could not send form.')) + ' Please email us directly at basimoutreach@gmail.com.';
         errorBox.style.display = 'block';
       } finally {
         clearTimeout(timer);
